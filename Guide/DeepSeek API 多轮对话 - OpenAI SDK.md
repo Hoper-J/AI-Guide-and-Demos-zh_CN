@@ -225,6 +225,10 @@ while True:
 
 > [!note]
 >
+> DeepSeek 当前的 V4.1 Flash 模型在携带 system 消息时，对“你好”、“hello”这类简短输入的回复容易出现乱码和无关内容（[相关讨论](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/discussions/33)），多个平台都存在这个问题。如果交互时遇到这种情况，可以去掉系统消息，也就是将 `messages` 初始化为空列表。后文的 `ChatSession` 和 `ReasonerSession` 也可以传入 `system_message=None`。
+
+> [!note]
+>
 > 轮数在一些 App（Cherry Studio & Chatbox）中又被称为“上下文数”，随着对话的推进，对话历史（上下文）会不断增长，这里需要注意两个限制：
 >
 > 1. **Token 计费问题**
@@ -260,10 +264,10 @@ class ChatSession:
         """
         参数:
         - client (openai.OpenAI): OpenAI 客户端实例
-        - system_message (str): 系统消息，用于设定对话背景
+        - system_message (str|None): 系统消息，用于设定对话背景，传入 None 则不添加
         """
         self.client = client
-        self.messages = [{'role': 'system', 'content': system_message}]
+        self.messages = [{'role': 'system', 'content': system_message}] if system_message else []
 
     def append_message(self, role, content):
         """
@@ -500,10 +504,10 @@ class ReasonerSession:
         """
         参数:
         - client (openai.OpenAI): OpenAI 客户端实例
-        - system_message (str): 系统消息，用于设定对话背景
+        - system_message (str|None): 系统消息，用于设定对话背景，传入 None 则不添加
         """
         self.client = client
-        self.messages = [{'role': 'system', 'content': system_message}]
+        self.messages = [{'role': 'system', 'content': system_message}] if system_message else []
 
     def append_message(self, role, content):
         """

@@ -64,13 +64,13 @@ class ChatSession:
         参数:
         - client (openai.OpenAI): OpenAI 客户端实例
         - model (str): 模型名称，默认为 'deepseek-flash'（其他官方模型如 'deepseek-v4-pro' 用法相同）
-        - system_message (str): 系统消息，用于设定对话背景，默认为 'You are a helpful assistant.'
+        - system_message (str|None): 系统消息，用于设定对话背景，默认为 'You are a helpful assistant.'，传入 None 则不添加
         - thinking (bool|None): 思考模式开关，None 使用平台默认（当前默认开启），True/False 显式开/关
         """
         self.client = client
         self.model = model
         self.thinking = thinking  # None=平台默认（当前默认开启），True/False=显式开/关思考（V4 生效）
-        self.messages = [{'role': 'system', 'content': system_message}]
+        self.messages = [{'role': 'system', 'content': system_message}] if system_message else []
 
     def append_message(self, role, content):
         """
@@ -124,7 +124,7 @@ class ChatSession:
         - api_key (str): 平台的 API Key，默认从环境变量 `DEEPSEEK_API_KEY` 读取
         - base_url (str): API 请求地址，默认为 DeepSeek 官方平台
         - model (str): 模型名称，默认为 'deepseek-flash'（其他官方模型如 'deepseek-v4-pro' 用法相同）
-        - system_message (str): 系统消息，用于设定对话背景，默认为 'You are a helpful assistant.'
+        - system_message (str|None): 系统消息，用于设定对话背景，默认为 'You are a helpful assistant.'，传入 None 则不添加
         - thinking (bool|None): 思考模式开关，None 使用平台默认（当前默认开启），True/False 显式开/关
         """
         # 处理 API Key 优先级：显式传入 > 环境变量
@@ -141,7 +141,7 @@ class ChatSession:
         
         self.model = model
         self.thinking = thinking  # None=平台默认（当前默认开启），True/False=显式开/关思考（V4 生效）
-        self.messages = [{'role': 'system', 'content': system_message}]
+        self.messages = [{'role': 'system', 'content': system_message}] if system_message else []
 
     def append_message(self, role, content):
         """
@@ -210,6 +210,10 @@ session = ChatSession(**config)
 > )
 > ```
 >
+
+> [!note]
+>
+> 如果交互时遇到上一篇提到的简短输入乱码问题，可以将 `system_message` 设置为 `None`，此时不会添加系统消息。
 
 **对话**：
 
@@ -407,7 +411,7 @@ class ChatSession:
         - api_key (str): 平台的 API Key，默认从环境变量 `DEEPSEEK_API_KEY` 读取
         - base_url (str): API 请求地址，默认为 DeepSeek 官方平台
         - model (str): 模型名称，默认为 'deepseek-flash'（其他官方模型如 'deepseek-v4-pro' 用法相同）
-        - system_message (str): 系统消息，用于设定对话背景，默认为 'You are a helpful assistant.'
+        - system_message (str|None): 系统消息，用于设定对话背景，默认为 'You are a helpful assistant.'，传入 None 则不添加
         - thinking (bool|None): 思考模式开关，None 使用平台默认（当前默认开启），True/False 显式开/关
         """
         # 处理 API Key 优先级：显式传入 > 环境变量
@@ -424,7 +428,7 @@ class ChatSession:
 
         self.model = model
         self.thinking = thinking  # None=平台默认（当前默认开启），True/False=显式开/关思考（V4 生效）
-        self.messages = [{'role': 'system', 'content': system_message}]
+        self.messages = [{'role': 'system', 'content': system_message}] if system_message else []
 
     def append_message(self, role, content):
         """
