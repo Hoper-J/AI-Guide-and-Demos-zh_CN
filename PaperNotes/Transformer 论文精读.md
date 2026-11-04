@@ -503,7 +503,7 @@ $$
 
 #### Q3: 什么是 PPL?
 
-> 《[18. 模型量化技术概述及 GGUF:GGML 文件格式解析](../Guide/18.%20模型量化技术概述及%20GGUF%3AGGML%20文件格式解析.md#什么是-ppl)》
+> 《[18. 模型量化技术概述及 GGUF & GGML 文件格式解析](../Guide/18.%20模型量化技术概述及%20GGUF%20%26%20GGML%20文件格式解析.md#什么是-ppl)》
 
 #### Q4: 什么是 BLEU？
 
@@ -1859,7 +1859,7 @@ class LayerNorm(nn.Module):
 >    	return torch.matmul(x, self.weight.T) + self.bias
 >    ```
 >
-> LayerNorm 是 `* `逐元素乘积，nn.Linear 是 `torch.matmul()` 矩阵乘法，运行代码：
+> LayerNorm 是 `*` 逐元素乘积，nn.Linear 是 `torch.matmul()` 矩阵乘法，运行代码：
 >
 > ```python
 > import torch

@@ -10,9 +10,9 @@
 
 - [准备工作](#准备工作)
   - [所需工具安装](#所需工具安装)
-    - [安装 Git](#安装-git)
-    - [安装 Wget 或 Curl](#安装-wget-或-curl)
-    - [安装 Aria2c](#安装-aria2c)
+    - [安装 Git](#1-安装-git)
+    - [安装 Wget 或 Curl](#2-安装-wget-或-curl)
+    - [安装 Aria2c](#3-安装-aria2c)
   - [安装 Git LFS](#安装-git-lfs)
     - [Linux](#linux)
     - [macOS](#macos)
