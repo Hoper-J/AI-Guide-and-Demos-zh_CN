@@ -727,4 +727,4 @@ plot(transformed_imgs)
 
 [TRANSFORMING AND AUGMENTING IMAGES](https://pytorch.org/vision/stable/transforms.html)
 
-[ILLUSTRATION OF TRANSFORMS](https://pytorch.org/vision/stable/auto_examples/plot_transforms.html#randomly-applied-transforms)
+[ILLUSTRATION OF TRANSFORMS](https://docs.pytorch.org/vision/stable/auto_examples/transforms/plot_transforms_illustrations.html#randomly-applied-transforms)

@@ -718,7 +718,7 @@ SYSTEM """You are Qwen, created by Alibaba Cloud. You are a helpful assistant.""
 
 复制黏贴后使用 `esc` + `:wq` 进行保存并退出。
 
-如果你对其中的参数感兴趣，查阅 [modelfile - docs](https://github.com/ollama/ollama/blob/main/docs/modelfile.md)，有时间的话我会写一个拓展阅读详细解释。
+如果你对其中的参数感兴趣，查阅 [modelfile - docs](https://docs.ollama.com/modelfile)，有时间的话我会写一个拓展阅读详细解释。
 
 ### 创建模型
 

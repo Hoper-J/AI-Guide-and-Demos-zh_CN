@@ -125,7 +125,7 @@ MCP Inspector 界面配置如下图左框：
 
 ## 什么是 FastMCP？
 
-官方仓库中对应的路径为 [src/mcp/server/fastmcp](https://github.com/modelcontextprotocol/python-sdk/tree/main/src/mcp/server/fastmcp)：
+官方仓库中对应的路径为 [src/mcp/server/fastmcp](https://github.com/modelcontextprotocol/python-sdk/tree/6a84a2f79f4feaca59461f3c879d7482c6d85dec/src/mcp/server/fastmcp)：
 
 ![image-20250719124116252](./assets/image-20250719124116252.png)
 
@@ -815,7 +815,7 @@ class FastMCP:
         return decorator
 ```
 
-`ResourceManager` 的实现位于 [resources/resource_manager.py](https://github.com/modelcontextprotocol/python-sdk/blob/main/src/mcp/server/fastmcp/resources/resource_manager.py)：
+`ResourceManager` 的实现位于 [resources/resource_manager.py](https://github.com/modelcontextprotocol/python-sdk/blob/6a84a2f79f4feaca59461f3c879d7482c6d85dec/src/mcp/server/fastmcp/resources/resource_manager.py)：
 
 ```python
 class ResourceManager:
@@ -876,7 +876,7 @@ class ResourceManager:
 
 对于静态资源，`add_resource` 方法会直接将 `FunctionResource` 实例存储在 `_resources` 字典中。对于动态资源，`add_template` 方法会创建 `ResourceTemplate` 实例并存储在 `_templates` 字典中。
 
-1. **静态**：`FunctionResource` 位于 [resources/types.py](https://github.com/modelcontextprotocol/python-sdk/blob/main/src/mcp/server/fastmcp/resources/types.py)：
+1. **静态**：`FunctionResource` 位于 [resources/types.py](https://github.com/modelcontextprotocol/python-sdk/blob/6a84a2f79f4feaca59461f3c879d7482c6d85dec/src/mcp/server/fastmcp/resources/types.py)：
 
    ```python
    class FunctionResource(Resource):
@@ -922,7 +922,7 @@ class ResourceManager:
            )
    ```
    
-2. **动态**：`ResourceTemplate` 位于 [resources/templates.py](https://github.com/modelcontextprotocol/python-sdk/blob/main/src/mcp/server/fastmcp/resources/templates.py)：
+2. **动态**：`ResourceTemplate` 位于 [resources/templates.py](https://github.com/modelcontextprotocol/python-sdk/blob/6a84a2f79f4feaca59461f3c879d7482c6d85dec/src/mcp/server/fastmcp/resources/templates.py)：
 
    ```python
    class ResourceTemplate(BaseModel):
@@ -1040,7 +1040,7 @@ class FastMCP:
         return decorator
 ```
 
-`PromptManager` 的实现位于 [prompts/prompt_manager.py](https://github.com/modelcontextprotocol/python-sdk/blob/main/src/mcp/server/fastmcp/prompts/prompt_manager.py)：
+`PromptManager` 的实现位于 [prompts/prompt_manager.py](https://github.com/modelcontextprotocol/python-sdk/blob/6a84a2f79f4feaca59461f3c879d7482c6d85dec/src/mcp/server/fastmcp/prompts/prompt_manager.py)：
 
 ```python
 class PromptManager:

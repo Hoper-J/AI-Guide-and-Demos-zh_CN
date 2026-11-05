@@ -309,7 +309,7 @@ claude config set --global preferredNotifChannel auto
 准备出更详细的说明时，发现官方文档的中文支持做的很好，所以这里简单列出一些链接，可以按需查阅：
 
 - [交互模式](https://docs.anthropic.com/zh-CN/docs/claude-code/interactive-mode) - 快捷键、输入模式和交互功能，包括 vim 模式下可用的命令。
-- [斜杠命令](https://docs.anthropic.com/zh-CN/docs/claude-code/slash-commands) - 交互会话命令，这里还会指导如何进行自定义。
+- [斜杠命令](https://code.claude.com/docs/zh-CN/commands) - 交互会话命令，这里还会指导如何进行自定义。
 - [CLI 参考](https://docs.anthropic.com/zh-CN/docs/claude-code/cli-reference) - 更多命令和参数的参考。
 - [常见工作流程](https://docs.anthropic.com/zh-CN/docs/claude-code/common-workflows)
 
