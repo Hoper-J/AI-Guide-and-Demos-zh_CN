@@ -55,10 +55,12 @@
    a. **GPTQ 模型文件**
    
    ```bash
-   pip install optimum
-   git clone https://github.com/PanQiWei/AutoGPTQ.git && %cd AutoGPTQ
-   pip install -vvv --no-build-isolation -e .
+   pip install "optimum==1.27.0"  # optimum 2.3.0 起要求 gptqmodel >= 7.0.0
+   pip install -v gptqmodel==4.2.5 --no-build-isolation --no-deps  # 不加 --no-deps 会把 torch 升级到 2.8 以上
+   pip install "logbar==0.4.3" "tokenicer==0.0.13" "device-smi==0.5.6" threadpoolctl pillow  # gptqmodel 的运行依赖
    ```
+   
+   最后一步 pip 会提示 gptqmodel 的依赖冲突，这是 `--no-deps` 跳过依赖安装造成的，不影响加载 GPTQ 模型。
    
    b. **AWQ 模型文件**
    

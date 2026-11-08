@@ -1,4 +1,3 @@
-import os
 import sys
 import yaml
 
@@ -80,21 +79,15 @@ class EnvironmentManager:
             print("未检测到可用的 CUDA，将使用 CPU 进行推理。")
             self.device = 'cpu'
 
-    def check_autogptq(self):
+    def check_gptq(self):
         """
-        检查 AutoGPTQ 的安装情况，并提供 CUDA 支持建议。
+        检查加载 GPTQ 模型所需的 optimum 和 gptqmodel 的安装情况。
         """
-        self.check_installation(
-            "auto_gptq",
-            self.config.get('autogptq', {}).get('install_instructions', '')
-        )
-        # 检查 CUDA 支持
-        if self.device == 'cuda':
-            gptq_version_info = os.popen("pip list | grep auto-gptq").read()
-            if "cu" not in gptq_version_info:
-                print(self.config.get('autogptq', {}).get('cuda_warning', ''))
-            else:
-                print("GPTQ 模型文件已支持 CUDA 推理。")
+        for module_name in ("optimum", "gptqmodel"):
+            self.check_installation(
+                module_name,
+                self.config.get('gptq', {}).get('install_instructions', '')
+            )
 
     def check_autoawq(self):
         """
@@ -117,11 +110,11 @@ class EnvironmentManager:
 
     def setup_chat_strict(self):
         """
-        检查 torch, transformers, autogptq, autoawq 和 llama-cpp-python 是否安装。
+        检查 torch, transformers, optimum, gptqmodel, autoawq 和 llama-cpp-python 是否安装。
         """
         print("⚠️ 注意，当前是严格检查，需要安装所有环境才能继续执行。")
         self.check_pytorch_transformers()
-        self.check_autogptq()
+        self.check_gptq()
         self.check_autoawq()
         self.check_llama_cpp()
 
@@ -130,7 +123,7 @@ class EnvironmentManager:
         根据传入的模型路径来判断需要检查哪些依赖。
         例如:
             GGUF: 只需要 llama-cpp-python
-            GPTQ: 需要 auto_gptq
+            GPTQ: 需要 optimum 和 gptqmodel
             AWQ: 需要 autoawq
             其他普通模型: 只要安装了 transformers/pytorch 即可
         """
@@ -143,10 +136,10 @@ class EnvironmentManager:
             self.check_llama_cpp()
             return
 
-        # 如果模型路径包含 gptq，检查 auto_gptq
+        # 如果模型路径包含 gptq，检查 optimum 和 gptqmodel
         if "gptq" in model_name_or_path.lower():
-            print("检测到 GPTQ 模型，检查 auto_gptq 依赖...")
-            self.check_autogptq()
+            print("检测到 GPTQ 模型，检查 optimum 和 gptqmodel 依赖...")
+            self.check_gptq()
 
         # 如果模型路径包含 awq，检查 autoawq
         if "awq" in model_name_or_path.lower():

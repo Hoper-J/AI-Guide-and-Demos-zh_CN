@@ -6,22 +6,13 @@ transformers:
   install_instructions: |
     uv pip install transformers
 
-autogptq:
+gptq:
   install_instructions: |
-    1. 如果仅在 CPU 上运行，请使用：
-       uv pip install auto-gptq
-    2. 如果希望启用 CUDA 支持，执行命令：
-       uv pip install auto-gptq --no-build-isolation
-       或从源码安装：
-       git clone https://github.com/PanQiWei/AutoGPTQ.git && cd AutoGPTQ
-       uv pip install -vvv --no-build-isolation -e .
-  cuda_warning: |
-    警告：当前安装的 auto-gptq 版本可能不支持 CUDA（但不影响加载模型）。
-    可以考虑重新安装以启用 CUDA 增加推理速度。
-    1. 卸载当前版本：uv pip uninstall auto-gptq
-    2. 从源码安装：
-       git clone https://github.com/PanQiWei/AutoGPTQ.git && cd AutoGPTQ
-       uv pip install -vvv --no-build-isolation -e .
+    transformers 加载 GPTQ 模型需要 optimum 和 gptqmodel，使用 uv sync 配置的环境已经包含这两个库。
+    如果需要单独安装，执行：
+       uv pip install "optimum==1.27.0"  # optimum 2.3.0 起要求 gptqmodel >= 7.0.0
+       uv pip install -v gptqmodel==4.2.5 --no-build-isolation --no-deps  # 不加 --no-deps 会把 torch 升级到 2.8 以上
+       uv pip install "logbar==0.4.3" "tokenicer==0.0.13" "device-smi==0.5.6" threadpoolctl pillow  # gptqmodel 的运行依赖
 
 autoawq:
   install_instructions: |
