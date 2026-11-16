@@ -36,8 +36,10 @@
 ## 安装库
 
 ```bash
-pip install mcp
+pip install "mcp[cli]==1.12.3" "pydantic<2.14"
 ```
+
+> 这里固定为撰写文章时的版本 1.12.3，因为新版本的源码与下文已经不一致，2.x 还将 FastMCP 更名为了 MCPServer。另外，pydantic 2.14 移除了 1.12.3 用到的内部函数，所以需要同时限制 pydantic 的版本。
 
 ## server.py
 

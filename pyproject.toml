@@ -22,7 +22,7 @@ dependencies = [
     "jupyterlab>=4.4.5",
     "librosa>=0.11.0",
     "matplotlib>=3.10.5",
-    "mcp>=1.12.3",
+    "mcp==1.12.3",
     "notebook>=7.4.5",
     "numpy>=2.1.3",
     "openai>=1.99.1",
@@ -32,6 +32,8 @@ dependencies = [
     "peft>=0.17.0,<0.18",
     "pillow>=10.2,<12.0",
     "pip>=25.0",
+    # pydantic 2.14 移除了 mcp 1.12.3 用到的内部函数
+    "pydantic<2.14",
     "sacremoses>=0.1.1",
     "scikit-learn>=1.8.0",
     "scipy>=1.16.1",
