@@ -2,7 +2,7 @@
 
 > 快速了解项目运行过程中可能用到的命令，如果运行时报错，查看文末的[常见报错](#解决常见报错)。
 >
-> 命令以适用于深度学习的 [dl 镜像](https://hub.docker.com/repository/docker/hoperj/quickstart/general)为例进行演示。
+> 命令以项目的[深度学习镜像](https://hub.docker.com/repository/docker/hoperj/quickstart/general)为例进行演示。
 >
 > Docker 安装见《[使用 Docker 快速配置深度学习环境（Linux）](../Guide/使用%20Docker%20快速配置深度学习环境（Linux）.md)》
 
@@ -83,7 +83,7 @@ docker pull <image_name>:<tag>
 例如：
 
 ```bash
-docker pull hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
+docker pull hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
 ```
 
 > [!note]
@@ -113,7 +113,7 @@ docker run --gpus all -it [--rm] <image_name>:<tag>
 以当前使用的深度学习镜像为例：
 
 ```bash
-docker run --gpus all -it hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
+docker run --gpus all -it hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
 ```
 
 > [!tip]
@@ -128,7 +128,7 @@ docker run --gpus all -it hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
 1. **挂载卷（Volume）**
 
    ```bash
-   docker run --gpus all -it -v my_volume:/container/path hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
+   docker run --gpus all -it -v my_volume:/container/path hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
    ```
 
    - `my_volume`：Docker 卷的名称。
@@ -141,7 +141,7 @@ docker run --gpus all -it hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
    使用绝对路径挂载主机目录到容器中：
 
    ```bash
-   docker run --gpus all -it -v /host/path:/container/path hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
+   docker run --gpus all -it -v /host/path:/container/path hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
    ```
 
    - `/host/path`：主机上的路径。
@@ -150,7 +150,7 @@ docker run --gpus all -it hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
 以当前项目为例，假设已经在主机的 `~/Downloads` 文件夹克隆了项目并做了一些修改，那么所需要同步的目录为 `~/Downloads/AI-Guide-and-Demos-zh_CN`，想同步到容器的同名文件夹中，对应命令：
 
 ```bash
-docker run --gpus all -it -v ~/Downloads/AI-Guide-and-Demos-zh_CN:/workspace/AI-Guide-and-Demos-zh_CN hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
+docker run --gpus all -it -v ~/Downloads/AI-Guide-and-Demos-zh_CN:/workspace/AI-Guide-and-Demos-zh_CN hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
 ```
 
 容器中的 `/workspace/AI-Guide-and-Demos-zh_CN` 会与主机上的 `~/Downloads/AI-Guide-and-Demos-zh_CN` 目录同步，所有更改都会反映到主机的目录中。
@@ -160,10 +160,10 @@ docker run --gpus all -it -v ~/Downloads/AI-Guide-and-Demos-zh_CN:/workspace/AI-
 如果需要在容器内启动 Jupyter Lab，并通过主机的浏览器进行访问，可以使用 `-p` 参数映射端口。Jupyter Lab 默认使用 8888 端口，使用以下命令：
 
 ```bash
-docker run --gpus all -it -p 8888:8888 -v ~/Downloads/AI-Guide-and-Demos-zh_CN:/workspace/AI-Guide-and-Demos-zh_CN hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
+docker run --gpus all -it -p 127.0.0.1:8888:8888 -v ~/Downloads/AI-Guide-and-Demos-zh_CN:/workspace/AI-Guide-and-Demos-zh_CN hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
 ```
 
-- `-p 8888:8888` 将容器内的 8888 端口映射到主机的 8888 端口。
+- `-p 127.0.0.1:8888:8888` 将容器内的 8888 端口映射到主机的 `127.0.0.1:8888`。如果省略 `127.0.0.1`，Docker 默认会将端口映射到主机的所有网络接口，其他设备也可能访问这个服务。
 
 然后在容器内运行：
 
@@ -171,12 +171,15 @@ docker run --gpus all -it -p 8888:8888 -v ~/Downloads/AI-Guide-and-Demos-zh_CN:/
 jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root
 ```
 
-现在可以在主机浏览器中访问 `http://localhost:8888`。
+注意，`--ip=0.0.0.0` 指的是容器内的监听地址，而 `-p` 中的 `127.0.0.1` 指的是主机的地址。现在你可以在主机的浏览器中打开 Jupyter Lab 输出的 `http://127.0.0.1:8888/lab?token=...` 链接。
 
-如果需要映射多个端口，比如 7860，那么命令对应如下：
+如果还需要映射其他端口，比如 7860，可以在创建容器时多加一个 `-p`：
 
 ```bash
-docker run --gpus all -it --name ai -p 8888:8888 -p 7860:7860 ...（后续一致）
+docker run --gpus all -it --name ai \
+  -p 127.0.0.1:8888:8888 -p 127.0.0.1:7860:7860 \
+  -v ~/Downloads/AI-Guide-and-Demos-zh_CN:/workspace/AI-Guide-and-Demos-zh_CN \
+  hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
 ```
 
 - `7860` 端口在这里对应于 Gradio。
@@ -257,7 +260,7 @@ docker stop <container_id_or_name>
 在创建容器时，可以使用 `--name` 参数为容器指定一个名称。例如：
 
 ```bash
-docker run --gpus all -it --name ai hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
+docker run --gpus all -it --name ai hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
 ```
 
 容器被命名为 `ai`，以后可通过该名称管理容器，不需要记住容器的 ID。
@@ -507,13 +510,13 @@ sudo docker ps
 直接在原 `<image_name>:<tag>` 前增加网址，比如：
 
 ```bash
-docker pull dockerpull.org/<image_name>:<tag>
+docker pull docker.1ms.run/<image_name>:<tag>
 ```
 
 快速测试可用性：
 
 ```bash
-docker pull dockerpull.org/hello-world
+docker pull docker.1ms.run/hello-world
 ```
 
 **永久使用**：
@@ -528,10 +531,9 @@ sudo mkdir -p /etc/docker
 sudo tee /etc/docker/daemon.json > /dev/null <<-'EOF'
 {
     "registry-mirrors": [
-        "https://docker.unsee.tech",
-        "https://dockerpull.org",
-        "https://docker.1panel.live",
-        "https://dockerhub.icu"
+        "https://docker.1ms.run",
+        "https://dockerproxy.net",
+        "https://docker.m.daocloud.io"
     ]
 }
 EOF

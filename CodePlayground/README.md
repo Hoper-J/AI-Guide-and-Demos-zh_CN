@@ -10,17 +10,23 @@
 
    ```bash
    git clone https://github.com/Hoper-J/AI-Guide-and-Demos-zh_CN.git
-   cd AI-Guide-and-Demos-zh_CN/CodePlayground
+   cd AI-Guide-and-Demos-zh_CN
    ```
 
-2. 同步项目依赖并激活对应环境：
+2. 在仓库根目录下配置环境。如果已经按照 [README](../README.md#同步项目依赖) 配置并激活了虚拟环境，或者使用的是项目的 Docker 镜像，可以跳过这一步。
 
    ```bash
-   uv sync
-   source .venv/bin/activate
+   uv run setup_env.py
+   source .venv/bin/activate  # Windows 下使用 .venv\Scripts\activate
    ```
 
-3. 安装依赖
+3. 进入 `CodePlayground` 目录，根据需要安装依赖：
+
+   ```bash
+   cd CodePlayground
+   ```
+
+   之后可以直接使用 `python` 运行脚本。如果没有激活虚拟环境，可以将下面的 `python` 换成 `uv run --no-sync python`，避免重新同步依赖时把手动编译的 GPU 版 `llama-cpp-python` 换回 CPU 版。
 
    ### AI Summarizer 依赖
 
@@ -39,7 +45,6 @@
    
    ```bash
    pip install openai-whisper openai pyyaml librosa srt certifi
-   pip install numpy==1.26.4  # >= 2.0.0 会无法正常执行 summarizer.py
    ```
    
    ### SD LoRA 依赖
@@ -106,7 +111,7 @@
 #### 快速使用
 
 ```bash
-uv run python summarizer.py examples/summarizer.mp4
+python summarizer.py examples/summarizer.mp4
 ```
 
 仓库提供了一个样例视频供你运行，以防止可能存在的选择困难症 :)
@@ -116,7 +121,7 @@ uv run python summarizer.py examples/summarizer.mp4
 你可以通过命令行运行 `summarizer.py`，并指定要处理的文件路径：
 
    ```bash
-uv run python summarizer.py file_path [--api_key YOUR_API_KEY] [--output_dir OUTPUT_DIR] [其他可选参数]
+python summarizer.py file_path [--api_key YOUR_API_KEY] [--output_dir OUTPUT_DIR] [其他可选参数]
    ```
 
    - `file_path`：替换为要处理的文件路径，可以是视频、音频或字幕文件。
@@ -186,7 +191,7 @@ summarizer:
 你可以通过命令行运行 `sd_lora.py`，并根据需要指定参数：
 
 ```bash
-uv run python sd_lora.py [可选参数]
+python sd_lora.py [可选参数]
 ```
 
 默认使用 `config.yaml` 中的配置进行训练和图像生成。
@@ -204,8 +209,8 @@ uv run python sd_lora.py [可选参数]
 
    ```bash
    # 因为已经在 config.yaml 中配置，所以可以不指定参数
-   uv run python sd_lora.py
-   # uv run python sd_lora.py -d ./Datasets/Brad -gp ./Datasets/prompts/validation_prompt.txt
+   python sd_lora.py
+   # python sd_lora.py -d ./Datasets/Brad -gp ./Datasets/prompts/validation_prompt.txt
    ```
 
    - `-d` 或 `--dataset_path`：数据集路径。
@@ -214,7 +219,7 @@ uv run python sd_lora.py [可选参数]
 3. **跳过训练，仅生成图像**，使用 `--no-train` 参数：
 
    ```bash
-   uv run python sd_lora.py --no-train
+   python sd_lora.py --no-train
    ```
 
    请确保在 `args.model_path` 指定的路径下存在已微调的模型权重。
@@ -222,13 +227,13 @@ uv run python sd_lora.py [可选参数]
 4. **跳过图像生成，仅进行训练**，使用 `--no-generate` 参数：
 
    ```bash
-   uv run python sd_lora.py --no-generate
+   python sd_lora.py --no-generate
    ```
 
 5. **指定其他参数**：
 
    ```bash
-   uv run python sd_lora.py -e 500 -b 4 -u 1e-4 -t 1e-5
+   python sd_lora.py -e 500 -b 4 -u 1e-4 -t 1e-5
    ```
 
    - `-e` 或 `--max_train_steps`：总训练步数。
@@ -360,7 +365,7 @@ CodePlayground/
 #### 快速使用
 
 ```bash
-uv run python chat.py <model_path>
+python chat.py <model_path>
 ```
 
 替换 `<model_path>` 为 GPTQ、AWQ 或 GGUF 格式模型的路径，即可开始与模型进行交互。
@@ -368,7 +373,7 @@ uv run python chat.py <model_path>
 以 [DeepSeek-R1-Distill-Qwen-7B-GGUF](https://huggingface.co/bartowski/DeepSeek-R1-Distill-Qwen-7B-GGUF) 为例，加载 Q5_K_L 量化版本：
 
 ```bash
-uv run python chat.py 'bartowski/DeepSeek-R1-Distill-Qwen-7B-GGUF/*Q5_K_L.gguf' --remote
+python chat.py 'bartowski/DeepSeek-R1-Distill-Qwen-7B-GGUF/*Q5_K_L.gguf' --remote
 ```
 
 **注意，暂时仅支持拥有 `tokenizer.chat_template` 属性的模型进行正常对话，对于其他模型，需要自定义 [config.yaml](./config.yaml#L38) 中的 `custom_template` 参数。**
@@ -378,7 +383,7 @@ uv run python chat.py 'bartowski/DeepSeek-R1-Distill-Qwen-7B-GGUF/*Q5_K_L.gguf' 
 可以通过命令行运行 `chat.py`，并指定要加载的模型路径：
 
 ```bash
-uv run python chat.py <model_path> [--no_stream] [--max_length 512] [--io history.json] [其他可选参数]
+python chat.py <model_path> [--no_stream] [--max_length 512] [--io history.json] [其他可选参数]
 ```
 
 - `model_path`：模型的名称或本地路径，可以是 GPTQ、AWQ 或 GGUF 格式的模型。

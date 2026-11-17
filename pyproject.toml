@@ -7,7 +7,9 @@ dependencies = [
     "accelerate>=1.9.0",
     "bitsandbytes>=0.46.1",
     "colorama>=0.4.6",
-    "datasets[audio]>=4.0.0",
+    "datasets>=4.0.0",
+    # torchcodec 0.5 只提供 Linux x86_64 和 macOS arm64 的安装包
+    "datasets[audio]>=4.0.0; (sys_platform == 'linux' and platform_machine == 'x86_64') or (sys_platform == 'darwin' and platform_machine == 'arm64')",
     "diffusers>=0.37.1",
     "fastapi>=0.116.1",
     "flask>=3.1.3",
@@ -72,6 +74,11 @@ dependencies = [
     "nltk>=3.9",
 ]
 
+# Linux x86_64 下 PyTorch 默认为 CUDA 12.6 版（即 cu126），RTX 50 系列显卡需要 CUDA 12.8 版：uv sync --extra cu128
+[project.optional-dependencies]
+cu126 = ["torch>=2.6,<2.8", "torchvision>=0.21,<0.23", "torchaudio>=2.6,<2.8"]
+cu128 = ["torch>=2.6,<2.8", "torchvision>=0.21,<0.23", "torchaudio>=2.6,<2.8"]
+
 [[tool.uv.index]]
 url = "https://pypi.tuna.tsinghua.edu.cn/simple/"
 default = true
@@ -79,8 +86,33 @@ default = true
 [[tool.uv.index]]
 url = "https://pypi.org/simple/"
 
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
 [tool.uv]
-override-dependencies = ["torch>=2.6,<2.8", "torchvision>=0.21,<0.23", "torchaudio>=2.6,<2.8", "numpy>=2.1.3"]
+conflicts = [[{ extra = "cu126" }, { extra = "cu128" }]]
+override-dependencies = ["numpy>=2.1.3"]
 # gptqmodel 的 setup.py 在构建期需要探测 torch，隔离构建环境里没有它会失败；
-# 免隔离后复用当前环境的 torch（全新环境需先让 torch 落地：uv sync 报错后重试一次即可）
+# 免隔离后复用当前环境的 torch（全新环境需先让 torch 落地，setup_env.py 会分两步安装）
 no-build-isolation-package = ["gptqmodel"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128", extra = "cu128" }]
+torchvision = [{ index = "pytorch-cu128", extra = "cu128" }]
+torchaudio = [{ index = "pytorch-cu128", extra = "cu128" }]
+
+# facenet-pytorch 2.6.0 将 torch 限定在 2.2.x，这里放宽 torch 和 torchvision 的版本
+# 不使用 override-dependencies，因为覆盖后上面按 extra 指定的索引不会生效
+[[tool.uv.dependency-metadata]]
+name = "facenet-pytorch"
+version = "2.6.0"
+requires-dist = [
+    "numpy<2.0.0,>=1.24.0",
+    "Pillow<10.3.0,>=10.2.0",
+    "requests<3.0.0,>=2.0.0",
+    "torch",
+    "torchvision",
+    "tqdm<5.0.0,>=4.0.0",
+]

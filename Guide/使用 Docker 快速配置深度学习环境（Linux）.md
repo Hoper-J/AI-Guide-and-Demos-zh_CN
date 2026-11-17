@@ -1,9 +1,6 @@
 # 使用 Docker 快速配置深度学习环境（Linux）
 
-> 深度学习环境的配置过于繁琐，所以我制作了两个基础的镜像，希望可以帮助你节省时间，根据需要选择其中一种进行安装，版本说明：
->
-> - **base** 版本基于 `pytorch/pytorch:2.5.1-cuda11.8-cudnn9-devel`，默认 `python` 版本为 3.11.10，可以通过 `conda install python==版本号` 直接修改版本。
-> - **dl** 版本在 **base** 基础上，额外安装了深度学习框架和常用工具，具体查看[安装清单](#安装清单)。
+> 深度学习环境的配置过于繁琐，所以我制作了一个基础的镜像，希望可以帮助你节省时间。镜像和本地环境使用同一份 `pyproject.toml` 和 `uv.lock`，你可以直接拉取镜像，也可以使用仓库根目录的 [Dockerfile](../Dockerfile) 在本地构建。
 >
 > 如果你已经配置好了Docker，只需两行命令即可完成深度学习环境的搭建。对于没有 Docker 的同学，也不用担心，本文将提供详细的安装指引，帮助你一步步完成环境配置（仅介绍命令行的配置和安装，图形界面的逻辑是一致的）。
 >
@@ -12,13 +9,11 @@
 ## 目录
 
 - [镜像介绍](#镜像介绍)
-  - [安装清单](#安装清单)
 
 - [快速配置环境（两行命令）](#快速配置环境两行命令)
-  - [1. 获取镜像（三选一）](#1-获取镜像三选一)
-    - [国内镜像版](#国内镜像版)
-    - [🪜科学上网版（直连）](#科学上网版直连)
-    - [本地（网盘下载）](#本地网盘下载)
+  - [1. 获取镜像（二选一）](#1-获取镜像二选一)
+    - [拉取镜像](#拉取镜像)
+    - [本地构建](#本地构建)
   - [2. 运行容器](#2-运行容器)
 - [安装 Docker Engine](#安装-docker-engine)
   - [卸载旧版本](#卸载旧版本)
@@ -29,144 +24,103 @@
 
 ## 镜像介绍
 
-所有版本都预装了 `sudo`、`pip`、`conda`、`wget`、`curl` 和 `vim` 等常用工具，且已经配置好 `pip` 和 `conda` 的国内镜像源。同时，集成了 `zsh` 和一些实用的命令行插件（命令自动补全、语法高亮、以及目录跳转工具 `z`）。此外，已预装 `jupyter notebook` 和 `jupyter lab`，设置了其中的默认终端为 `zsh`，方便进行深度学习开发，并优化了容器内的中文显示，避免出现乱码问题。其中还预配置了 Hugging Face 的国内镜像地址。
+镜像通过仓库根目录的 [Dockerfile](../Dockerfile) 构建，使用 uv 按照 `pyproject.toml` 和 `uv.lock` 安装依赖：
+
+- **基础环境**：Ubuntu 24.04、CUDA 12.6 或 12.8（包含 `nvcc`）、Python 3.12 和 PyTorch 2.7.1。
+- **Python 环境**：位于 `/opt/venv`，进入容器后可以直接使用，并注册了名为 `ai` 的 Jupyter 内核。
+- **常用工具**：预装了 `sudo`、`git`、`wget`、`curl`、`aria2`、`jq`、`vim` 和 `tmux` 等常用工具，同时集成了 `zsh` 和一些实用的命令行插件（命令自动补全、语法高亮、以及目录跳转工具 `z`）。
+- **国内源**：apt 和 pip 默认使用清华源，并预配置了 Hugging Face 的国内镜像地址。
+
+镜像分为两个版本，根据显卡进行选择：
+
+| 镜像标签                              | 适用显卡                                                | 驱动版本   |
+| ------------------------------------- | ------------------------------------------------------- | ---------- |
+| `dl-torch2.7.1-cuda12.6-cudnn9-devel` | GTX 10 系列 ~ RTX 40 系列，以及 V100、T4、A100、H100 等 | 560 及以上 |
+| `dl-torch2.7.1-cuda12.8-cudnn9-devel` | GTX 16 系列 ~ RTX 50 系列，以及 T4、A100、H100 等       | 570 及以上 |
+
+RTX 50 系列显卡只能使用 CUDA 12.8 版，GTX 10 系列和 V100 只能使用 CUDA 12.6 版，两个版本都支持的显卡推荐使用 CUDA 12.6 版。更老的 GTX 900 系列也可以使用 CUDA 12.6 版运行 PyTorch，但 bitsandbytes 和 gptqmodel 这两个量化库不支持。
+
+下文以 CUDA 12.6 版为例。如果使用 CUDA 12.8 版，拉取镜像和运行容器时只需将标签中的 `cuda12.6` 替换为 `cuda12.8`。如果是在本地构建，请使用下方 [本地构建](#本地构建) 中对应的命令，因为修改标签并不会改变镜像中的 CUDA 和 PyTorch 版本。
 
 **链接**：
 
 - [quickstart](https://hub.docker.com/repository/docker/hoperj/quickstart/general)，位于 Docker Hub，对应于下方的 pull 命令。
-- [百度云盘](https://pan.baidu.com/s/1RJDfc5ouTDeBFhOdbIAHNg?pwd=bdka)，直接下载对应的版本，跳过科学版的命令进行配置。
+- [Dockerfile](../Dockerfile)，对应于下方的本地构建。
 
-### 安装清单
-
-<details> <summary> <strong>base</strong> </summary>
-**基础环境**：
-
-- python 3.11.10
-- torch 2.5.1 + cuda 11.8 + cudnn 9
-
-**Apt 安装**：
-
-- `wget`、`curl`：命令行下载工具
-- `vim`、`nano`：文本编辑器
-- `git`：版本控制工具
-- `git-lfs`：Git LFS（大文件存储）
-- `zip`、`unzip`：文件压缩和解压工具
-- `htop`：系统监控工具
-- `tmux`、`screen`：会话管理工具
-- `build-essential`：编译工具（如 `gcc`、`g++`）
-- `iputils-ping`、`iproute2`、`net-tools`：网络工具（提供 `ping`、`ip`、`ifconfig`、`netstat` 等命令）
-- `ssh`：远程连接工具
-- `rsync`：文件同步工具
-- `tree`：显示文件和目录树
-- `lsof`：查看当前系统打开的文件
-- `aria2`：多线程下载工具
-- `libssl-dev`：OpenSSL 开发库
-
-**pip 安装**：
-
-- `jupyter notebook`、`jupyter lab`：交互式开发环境
-- `virtualenv`：Python 虚拟环境管理工具，可以直接用 conda
-- `tensorboard`：深度学习训练可视化工具
-- `ipywidgets`：Jupyter 小部件库，用以正确显示进度条
-
-**插件**：
-
-- `zsh-autosuggestions`：命令自动补全
-- `zsh-syntax-highlighting`：语法高亮
-- `z`：快速跳转目录
-
-</details>
-
-<details> <summary> <strong>dl</strong> </summary>
-
-**dl**（Deep Learning）版本在 **base** 基础上，额外安装了深度学习可能用到的基础工具和库：
-
-**Apt 安装**：
-
-- `ffmpeg`：音视频处理工具
-- `libgl1-mesa-glx`：图形库依赖（解决一些深度学习框架图形相关问题）
-
-**pip 安装**：
-
-- **数据科学库**：
-  - `numpy`、`scipy`：数值计算和科学计算
-  - `pandas`：数据分析
-  - `matplotlib`、`seaborn`：数据可视化
-  - `scikit-learn`：机器学习工具
-- **深度学习框架**：
-  - `tensorflow`、`tensorflow-addons`：另一种流行的深度学习框架
-  - `tf-keras`：Keras 接口的 TensorFlow 实现
-- **NLP 相关库**：
-  - `transformers`、`datasets`：Hugging Face 提供的 NLP 工具
-  - `nltk`、`spacy`：自然语言处理工具
-
-如果需要额外的库，可以通过以下命令手动安装：
-
-```bash
-pip install --timeout 120 <替换成库名>
-```
-
-这里 `--timeout 120` 设置了 120 秒的超时时间，确保在网络不佳的情况下仍然有足够的时间进行安装。如果不进行设置，在国内的环境下可能会遇到安装包因下载超时而失败的情况。
-
-</details>
+> [!note]
+>
+> 旧版的 **base** 和 **dl** 镜像（基于 PyTorch 2.5.1 和 Python 3.11）已经停止更新，与项目当前的依赖版本不一致，不再推荐使用。
 
 ## 快速配置环境（两行命令）
 
 > 如果遇到报错，查阅《[Docker 基础命令介绍和常见报错解决](../Guide/Docker%20基础命令介绍和常见报错解决.md#解决常见报错)》。
 
-### 1. 获取镜像（三选一）
+### 1. 获取镜像（二选一）
 
-假设你已经安装并配置好了 Docker，那么只需两行命令即可完成深度学习的环境配置，以 **dl** 镜像为例，拉取：
+假设你已经安装并配置好了 Docker，那么只需两行命令即可完成深度学习的环境配置，拉取镜像，然后运行容器。下面的两条 `docker pull` 命令根据显卡选择其中一条执行即可。
 
-#### 国内镜像版
+#### 拉取镜像
 
 ```bash
-sudo docker pull dockerpull.org/hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
+sudo docker pull hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
+
+# RTX 50 系列显卡拉取 CUDA 12.8 版
+sudo docker pull hoperj/quickstart:dl-torch2.7.1-cuda12.8-cudnn9-devel
 ```
 
-#### 🪜科学上网版（直连）
+国内网络可以在镜像名前加上镜像站的地址进行拉取，然后重新打上原来的标签：
 
 ```bash
-sudo docker pull hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
+sudo docker pull docker.1ms.run/hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
+sudo docker tag docker.1ms.run/hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
 ```
 
 > [!note]
 >
 > 如果镜像有更新版本，可通过 `docker pull` 拉取最新镜像。
 
-#### 本地（网盘下载）
-
-> 通过[百度云盘](https://pan.baidu.com/s/1RJDfc5ouTDeBFhOdbIAHNg?pwd=bdka)下载文件（阿里云盘不支持分享大的压缩文件）。
->
-> 同名文件内容相同，`.tar.gz` 为压缩版本，下载后通过以下命令解压：
->
-> ```bash
-> gzip -d dl.tar.gz
-> ```
-
-假设 `dl.tar` 被下载到了 `~/Downloads` 中，那么切换至对应目录：
+#### 本地构建
 
 ```bash
-cd ~/Downloads
+git clone https://github.com/Hoper-J/AI-Guide-and-Demos-zh_CN.git
+cd AI-Guide-and-Demos-zh_CN
+sudo docker build -t hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel .
 ```
 
-然后加载镜像：
+最好预留 30 GB 以上的磁盘空间。
+
+如果使用 CUDA 12.8 版，将上面的 `sudo docker build` 命令换成下面这条，同时指定基础镜像和 PyTorch 的 CUDA 版本。这一版的 PyTorch 需要从 PyTorch 官方源下载，国内速度较慢，建议直接拉取镜像。
 
 ```bash
-sudo docker load -i dl.tar
+sudo docker build --build-arg BASE_IMAGE=nvidia/cuda:12.8.1-devel-ubuntu24.04 --build-arg TORCH_CUDA=cu128 -t hoperj/quickstart:dl-torch2.7.1-cuda12.8-cudnn9-devel .
+```
+
+如果拉取基础镜像超时，可以用 `--build-arg BASE_IMAGE` 指定镜像站中的基础镜像，下面两条命令根据显卡选择其中一条执行即可：
+
+```bash
+# CUDA 12.6
+sudo docker build --build-arg BASE_IMAGE=docker.1ms.run/nvidia/cuda:12.6.3-devel-ubuntu24.04 -t hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel .
+
+# CUDA 12.8
+sudo docker build --build-arg BASE_IMAGE=docker.1ms.run/nvidia/cuda:12.8.1-devel-ubuntu24.04 --build-arg TORCH_CUDA=cu128 -t hoperj/quickstart:dl-torch2.7.1-cuda12.8-cudnn9-devel .
 ```
 
 ### 2. 运行容器
 
-```bash
-sudo docker run --gpus all -it --name ai hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel /bin/zsh
-```
-
-如果需要使用 Jupyter，可以使用以下命令：
+镜像中不包含仓库代码，运行时需要将仓库挂载到容器中（本地构建时已经克隆过仓库，在仓库目录下直接运行即可）：
 
 ```bash
-sudo docker run --gpus all -it --name ai -p 8888:8888 hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel /bin/zsh
+git clone https://github.com/Hoper-J/AI-Guide-and-Demos-zh_CN.git
+cd AI-Guide-and-Demos-zh_CN
+sudo docker run --gpus all -it --name ai --shm-size 8g \
+  -p 127.0.0.1:8888:8888 -p 127.0.0.1:7860:7860 \
+  -v "$(pwd)":/workspace \
+  hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
 ```
+
+其中，`-p` 将 Jupyter Lab 和 Gradio 的端口映射到主机的 `127.0.0.1`，方便在本机访问，`-v` 将仓库挂载到容器的工作目录 `/workspace`，`--shm-size` 为多进程加载数据提供足够的共享内存。
+
+> 如果你是在远程服务器上运行容器，可以通过 SSH 将服务器上的 8888 和 7860 端口转发到本地，不需要对外开放这两个端口。
 
 > [!tip]
 >
@@ -177,7 +131,7 @@ sudo docker run --gpus all -it --name ai -p 8888:8888 hoperj/quickstart:dl-torch
 >   - **容器内退出**：`Ctrl + D` 或 `exit`。
 > - **停止容器**：`docker stop <容器名>`
 > - **删除容器**：`docker rm <容器名>`
-> 
+
 ---
 
 **如果还没有安装 Docker，继续阅读，可以根据实际情况通过目录快速跳转。**
@@ -260,6 +214,8 @@ for pkg in docker.io docker-doc docker-compose docker-compose-v2 podman-docker c
 - [NVIDIA CUDA Installation Guide for Linux](https://docs.nvidia.com/cuda/cuda-installation-guide-linux/)
 - [Official Drivers](https://www.nvidia.com/en-us/drivers/)
 
+CUDA 12.6 版的镜像要求驱动为 560 及以上的版本，CUDA 12.8 版要求 570 及以上。
+
 这部分配置文章很多，偷个懒 :) 就不开新环境演示了，下面讲点可能不同的。
 
 ## 安装 NVIDIA Container Toolkit
@@ -304,20 +260,18 @@ for pkg in docker.io docker-doc docker-compose docker-compose-v2 podman-docker c
 
 ## 拉取并运行深度学习 Docker 镜像
 
-> 现在可以拉取深度学习（[dl](https://hub.docker.com/repository/docker/hoperj/quickstart/general)）镜像，命令和之前一致。
+> 现在可以拉取深度学习（[quickstart](https://hub.docker.com/repository/docker/hoperj/quickstart/general)）镜像，命令和之前一致，RTX 50 系列显卡将标签中的 `cuda12.6` 替换为 `cuda12.8`。
 
 1. **拉取镜像**
 
    ```bash
-   sudo docker pull hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
+   sudo docker pull hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
    ```
-
-   ![image-20241115163216096](./assets/image-20241115163216096.png)
 
 2. **运行镜像**
 
    ```bash
-   sudo docker run --gpus all -it hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
+   sudo docker run --gpus all -it hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
    ```
 
 3. **检查 GPU**

@@ -349,7 +349,7 @@ pip config set global.index-url https://mirrors.aliyun.com/pypi/simple
 - **Windows**：
 
   ```bash
-  powershell -c "irm https://astral.sh/uv/install.ps1 | more"
+  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
   # 或者 pip install uv
   ```
 
@@ -381,10 +381,10 @@ cd AI-Guide-and-Demos-zh_CN
 ### 同步项目依赖
 
 ```bash
-uv sync
+uv run setup_env.py
 ```
 
-该命令会自动同步当前项目的主要依赖：
+脚本会根据系统和显卡选择合适的 PyTorch 版本，然后调用 `uv sync` 同步当前项目的主要依赖：
 
 - torch>=2.6,<2.8
 - torchvision>=0.21,<0.23
@@ -393,14 +393,15 @@ uv sync
 
 这样就成功配置好了所有需要的环境，准备开始学习 :) 如果缺少显卡或者系统原因导致无法完全同步，也不用担心，其余依赖在每个文章中会单独列出，可以尝试直接到对应的文章中进行一部分依赖的下载。
 
+> [!note]
+>
+> 如果你使用的是 RTX 50 系列显卡，或者在 Windows 下使用 NVIDIA 显卡（GTX 900 系列及以上），脚本会自动选择 CUDA 12.8 版的 PyTorch。如果只想查看检测结果，可以执行 `uv run setup_env.py --dry-run`。
+>
+> 另外，llama-cpp-python 需要从源码编译，没有 C++ 编译器时脚本会先跳过它，并提示安装方法。
+
 ### 激活虚拟环境
 
->如果不激活的话需要使用 `uv run` + 命令执行，比如：
->
->```bash
->uv run python script.py
->uv run jupyter lab
->```
+配置好环境后，每次打开新的终端，在仓库根目录下执行对应的命令激活虚拟环境即可，不需要重新运行 `setup_env.py`。
 
 - **Linux/Mac**：
 
@@ -414,25 +415,32 @@ uv sync
   .venv\Scripts\activate
   ```
 
+激活后就可以直接使用 `python` 运行脚本了，比如 `python script.py`。
+
+> [!note]
+>
+> 如果不想激活虚拟环境，也可以在仓库目录下使用 `uv run --no-sync` 执行命令，比如 `uv run --no-sync jupyter lab`。这里加上 `--no-sync` 是为了避免 uv 在执行命令前重新同步依赖，把之前根据显卡安装的 PyTorch 换回默认版本。
+
 ### 使用 Jupyter-Lab
 
-执行下面的命令：
+如果在本地运行，激活虚拟环境后，在仓库根目录下执行：
 
 ```bash
-uv run jupyter-lab
+jupyter lab
 ```
 
 ![image-20240928110805693](./Guide/assets/image-20240928110805693.png)
 
 > [!note]
 >
-> 如果在 AutoDL 租服务器运行的话，建议先注册内核，方便切换版本：
+> 如果你使用的是 AutoDL 提供的 JupyterLab，就不需要再启动一个了。激活虚拟环境后，在终端中执行下面的命令，将当前环境注册为 Jupyter 内核，这里我们将它命名为 `ai`：
 >
 > ```bash
-> UV_DIR=$(dirname $(which uv)) uv run python -m ipykernel install --user --name=ai --display-name="ai" --env PATH "$UV_DIR:$PATH"
+> UV_DIR=$(dirname "$(which uv)")
+> python -m ipykernel install --user --name=ai --display-name="ai" --env PATH "$UV_DIR:$PATH"
 > ```
 >
-> 注册后可以在左上角`内核`->`更改内核`：
+> 注册后，点击左上角的 `内核` -> `更改内核`，选择 `ai`：
 >
 > ![image-20250808005910358](./Guide/assets/image-20250808005910358.png)
 
@@ -449,171 +457,141 @@ uv run jupyter-lab
 
 ### 镜像介绍
 
-> 未来将更新为 uv 安装。
+镜像通过仓库根目录的 [Dockerfile](./Dockerfile) 构建，和本地环境一样，使用 uv 按照 `pyproject.toml` 和 `uv.lock` 安装依赖：
 
-[所有版本](https://hub.docker.com/repository/docker/hoperj/quickstart/tags)都预装了 `sudo`、`pip`、`conda`、`wget`、`curl` 和 `vim` 等常用工具，且已经配置好 `pip` 和 `conda` 的国内镜像源。同时，集成了 `zsh` 和一些实用的命令行插件（命令自动补全、语法高亮、以及目录跳转工具 `z`）。此外，已预装 `jupyter notebook` 和 `jupyter lab`，设置了其中的默认终端为 `zsh`，方便进行深度学习开发，并优化了容器内的中文显示，避免出现乱码问题。其中还预配置了 Hugging Face 的国内镜像地址。
+- **基础环境**：Ubuntu 24.04、CUDA 12.6 或 12.8（包含 `nvcc`）、Python 3.12 和 PyTorch 2.7.1。
+- **Python 环境**：位于 `/opt/venv`，进入容器后可以直接使用，并注册了名为 `ai` 的 Jupyter 内核。
+- **常用工具**：预装了 `sudo`、`git`、`wget`、`curl`、`aria2`、`jq`、`vim` 和 `tmux` 等常用工具，同时集成了 `zsh` 和一些实用的命令行插件（命令自动补全、语法高亮、以及目录跳转工具 `z`）。
+- **国内源**：apt 和 pip 默认使用清华源，并预配置了 Hugging Face 的国内镜像地址。
 
-#### 版本说明
+注意，镜像中不包含仓库代码，运行容器时将仓库挂载进去即可。
 
-- **base** 版本：占用约 16GB 存储空间，基于 `pytorch/pytorch:2.5.1-cuda11.8-cudnn9-devel`，默认 `python` 版本为 3.11.10，可以通过 `conda install python==版本号` 直接修改版本。
-- **dl** 版本：占用约 20GB 存储空间，在 **base** 基础上，额外安装了深度学习框架和常用工具，具体查看安装清单。
+镜像分为两个版本，根据显卡进行选择：
 
-### 安装清单
+| 镜像标签                              | 适用显卡                                                | 驱动版本   |
+| ------------------------------------- | ------------------------------------------------------- | ---------- |
+| `dl-torch2.7.1-cuda12.6-cudnn9-devel` | GTX 10 系列 ~ RTX 40 系列，以及 V100、T4、A100、H100 等 | 560 及以上 |
+| `dl-torch2.7.1-cuda12.8-cudnn9-devel` | GTX 16 系列 ~ RTX 50 系列，以及 T4、A100、H100 等       | 570 及以上 |
 
-<details> <summary> <strong>base</strong> </summary>
+RTX 50 系列显卡只能使用 CUDA 12.8 版，GTX 10 系列和 V100 只能使用 CUDA 12.6 版，两个版本都支持的显卡推荐使用 CUDA 12.6 版。不确定时，可以在克隆仓库后执行 `python3 setup_env.py --dry-run` 查看推荐的镜像。
 
-**基础环境**：
+下文以 CUDA 12.6 版为例。如果使用 CUDA 12.8 版，拉取镜像和运行容器时只需将标签中的 `cuda12.6` 替换为 `cuda12.8`。如果是在本地构建，请使用下方 [本地构建](#本地构建) 中对应的命令，因为修改标签并不会改变镜像中的 CUDA 和 PyTorch 版本。
 
-- python 3.11.10
-- torch 2.5.1 + cuda 11.8 + cudnn 9
-
-**Apt 安装**：
-
-- `wget`、`curl`：命令行下载工具
-- `vim`、`nano`：文本编辑器
-- `git`：版本控制工具
-- `git-lfs`：Git LFS（大文件存储）
-- `zip`、`unzip`：文件压缩和解压工具
-- `htop`：系统监控工具
-- `tmux`、`screen`：会话管理工具
-- `build-essential`：编译工具（如 `gcc`、`g++`）
-- `iputils-ping`、`iproute2`、`net-tools`：网络工具（提供 `ping`、`ip`、`ifconfig`、`netstat` 等命令）
-- `ssh`：远程连接工具
-- `rsync`：文件同步工具
-- `tree`：显示文件和目录树
-- `lsof`：查看当前系统打开的文件
-- `aria2`：多线程下载工具
-- `libssl-dev`：OpenSSL 开发库
-
-**pip 安装**：
-
-- `jupyter notebook`、`jupyter lab`：交互式开发环境
-- `virtualenv`：Python 虚拟环境管理工具，可以直接用 conda
-- `tensorboard`：深度学习训练可视化工具
-- `ipywidgets`：Jupyter 小部件库，用以正确显示进度条
-
-**插件**：
-
-- `zsh-autosuggestions`：命令自动补全
-- `zsh-syntax-highlighting`：语法高亮
-- `z`：快速跳转目录
-
-</details>
-
-<details> <summary> <strong>dl</strong> </summary>
-
-
-**dl**（Deep Learning）版本在 **base** 基础上，额外安装了深度学习可能用到的基础工具和库：
-
-**Apt 安装**：
-
-- `ffmpeg`：音视频处理工具
-- `libgl1-mesa-glx`：图形库依赖（解决一些深度学习框架图形相关问题）
-
-**pip 安装**：
-
-- **数据科学库**：
-  - `numpy`、`scipy`：数值计算和科学计算
-  - `pandas`：数据分析
-  - `matplotlib`、`seaborn`：数据可视化
-  - `scikit-learn`：机器学习工具
-- **深度学习框架**：
-  - `tensorflow`：另一种流行的深度学习框架
-  - `tf-keras`：Keras 接口的 TensorFlow 实现
-- **NLP 相关库**：
-  - `transformers`、`datasets`：Hugging Face 提供的 NLP 工具
-  - `nltk`、`spacy`：自然语言处理工具
-
-如果需要额外的库，可以通过以下命令手动安装：
-
-```bash
-pip install --timeout 120 <替换成库名>
-```
-
-这里 `--timeout 120` 设置了 120 秒的超时时间，确保在网络不佳的情况下仍然有足够的时间进行安装。如果不进行设置，在国内的环境下可能会遇到安装包因下载超时而失败的情况。
-
-</details>
-
-注意，所有镜像都不会提前拉取仓库。
-
-### 获取镜像（三选一）
-
-假设你已经安装并配置好了 Docker，那么只需两行命令即可完成深度学习的环境配置，对于当前项目，你可以查看完[版本说明](#版本说明)后进行选择，二者对应的 `image_name:tag` 如下：
-
-- **base**: `hoperj/quickstart:base-torch2.5.1-cuda11.8-cudnn9-devel`
-- **dl**: `hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel`
-
-拉取命令为：
-
-```bash
-docker pull <image_name:tag>
-```
-
-下面以 **dl** 版为例进行命令演示，选择其中一种方式完成。
-
-#### 国内镜像版
-
-```bash
-docker pull dockerpull.org/hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
-```
-
-#### 🪜科学上网版
-
-```bash
-docker pull hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel
-```
-
-#### 本地（网盘下载）
-
-> 可以通过[百度云盘](https://pan.baidu.com/s/1RJDfc5ouTDeBFhOdbIAHNg?pwd=bdka)下载文件（阿里云盘不支持分享大的压缩文件）。
+> [!note]
 >
-> 同名文件内容相同，`.tar.gz` 为压缩版本，下载后通过以下命令解压：
->
-> ```bash
-> gzip -d dl.tar.gz
-> ```
+> 旧版的 **base** 和 **dl** 镜像（基于 PyTorch 2.5.1 和 Python 3.11）已经停止更新，与项目当前的依赖版本不一致，不再推荐使用。
 
-假设 `dl.tar` 被下载到了 `~/Downloads` 中，那么切换至对应目录：
+### 克隆仓库
 
 ```bash
-cd ~/Downloads
+git clone https://github.com/Hoper-J/AI-Guide-and-Demos-zh_CN.git
+cd AI-Guide-and-Demos-zh_CN
 ```
 
-然后加载镜像：
+### 获取镜像（二选一）
+
+假设你已经安装并配置好了 Docker，那么只需两行命令即可完成深度学习的环境配置：拉取镜像，然后创建并运行容器。如果想根据最新的依赖自行构建，也可以选择本地构建。
+
+#### 拉取镜像
+
+根据显卡选择下面的其中一条命令执行即可：
 
 ```bash
-docker load -i dl.tar
+docker pull hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
+
+# RTX 50 系列显卡拉取 CUDA 12.8 版
+docker pull hoperj/quickstart:dl-torch2.7.1-cuda12.8-cudnn9-devel
 ```
 
-### 创建并运行容器（使用主机网络）
-
-> 此模式下，容器会直接使用主机的网络配置，所有端口都等同于主机的端口，无需单独映射。如果只需映射指定端口，将 `--network host` 替换为 `-p port:port`。
+国内网络可以在镜像名前加上镜像站的地址进行拉取，然后重新打上原来的标签，这样后续的命令可以保持一致：
 
 ```bash
-docker run --gpus all -it --name ai --network host hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel /bin/zsh
+docker pull docker.1ms.run/hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
+docker tag docker.1ms.run/hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
 ```
+
+> 如果镜像站失效，可以参考《[Docker 基础命令介绍和常见报错解决](./Guide/Docker%20基础命令介绍和常见报错解决.md#报错-2无法连接到-docker-仓库timeout-exceeded)》更换其他镜像站。
+
+#### 本地构建
+
+在仓库目录下执行：
+
+```bash
+docker build -t hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel .
+```
+
+最好预留 30 GB 以上的磁盘空间。之后依赖更新时重新执行这条命令即可，未变化的部分会直接复用。
+
+构建 CUDA 12.8 版时需要同时指定基础镜像和 PyTorch 的版本：
+
+```bash
+docker build --build-arg BASE_IMAGE=nvidia/cuda:12.8.1-devel-ubuntu24.04 --build-arg TORCH_CUDA=cu128 -t hoperj/quickstart:dl-torch2.7.1-cuda12.8-cudnn9-devel .
+```
+
+这一版的 PyTorch 需要从 PyTorch 官方源下载，国内速度较慢，建议直接拉取镜像。
+
+如果拉取基础镜像超时，可以用 `--build-arg BASE_IMAGE` 指定镜像站中的基础镜像，下面两条命令根据显卡选择其中一条执行即可：
+
+```bash
+# CUDA 12.6
+docker build --build-arg BASE_IMAGE=docker.1ms.run/nvidia/cuda:12.6.3-devel-ubuntu24.04 -t hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel .
+
+# CUDA 12.8
+docker build --build-arg BASE_IMAGE=docker.1ms.run/nvidia/cuda:12.8.1-devel-ubuntu24.04 --build-arg TORCH_CUDA=cu128 -t hoperj/quickstart:dl-torch2.7.1-cuda12.8-cudnn9-devel .
+```
+
+如果是海外环境，也可以使用官方源，在对应的 `docker build` 命令中加上 `--build-arg APT_MIRROR= --build-arg PYPI_INDEX=https://pypi.org/simple`。以 CUDA 12.8 版为例：
+
+```bash
+docker build --build-arg BASE_IMAGE=nvidia/cuda:12.8.1-devel-ubuntu24.04 --build-arg TORCH_CUDA=cu128 \
+  --build-arg APT_MIRROR= --build-arg PYPI_INDEX=https://pypi.org/simple \
+  -t hoperj/quickstart:dl-torch2.7.1-cuda12.8-cudnn9-devel .
+```
+
+### 创建并运行容器
+
+在仓库目录下执行：
+
+```bash
+docker run --gpus all -it --name ai \
+  --shm-size 8g \
+  -p 127.0.0.1:8888:8888 -p 127.0.0.1:7860:7860 \
+  -v "$(pwd)":/workspace \
+  -v ~/.cache/huggingface/hub:/root/.cache/huggingface/hub \
+  hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
+```
+
+- `-p 127.0.0.1:8888:8888 -p 127.0.0.1:7860:7860`：将 Jupyter Lab 和 Gradio 的端口映射到主机的 `127.0.0.1`。
+- `-v "$(pwd)":/workspace`：将仓库挂载到容器的工作目录 `/workspace`，在容器内对文件的修改会直接保存在主机上。
+- `-v ~/.cache/huggingface/hub:/root/.cache/huggingface/hub`：复用主机上的模型缓存。这里只挂载 `hub` 子目录，因为如果你在主机上登录过 Hugging Face，直接挂载整个 `~/.cache/huggingface` 目录会把登录凭据也带进容器，下载公开模型时也可能将它发送给镜像站。
+- `--shm-size 8g`：为多进程加载数据提供足够的共享内存。
+
 
 #### 设置代理
 
-对于需要使用代理的同学，增加 `-e` 来设置环境变量，也可以参考[拓展文章a](./Guide/a.%20使用%20HFD%20加快%20Hugging%20Face%20模型和数据集的下载.md#重新设置代理)：
+对于需要使用代理的同学，增加 `-e` 来设置环境变量，也可以参考[拓展文章a](./Guide/a.%20使用%20HFD%20加快%20Hugging%20Face%20模型和数据集的下载.md#重新设置代理)。需要注意的是，容器内的 `127.0.0.1` 指向的是容器本身，所以代理地址要写成 `host.docker.internal`，并添加 `--add-host=host.docker.internal:host-gateway`（Linux 下还需要在代理软件中开启“允许局域网连接”）。
 
-假设代理的 HTTP/HTTPS 端口号为 7890， SOCKS5 为 7891：
+假设代理的 HTTP/HTTPS 端口号为 7890：
 
-- `-e http_proxy=http://127.0.0.1:7890`
-- `-e https_proxy=http://127.0.0.1:7890`
-- `-e all_proxy=socks5://127.0.0.1:7891`
+- `-e http_proxy=http://host.docker.internal:7890`
+- `-e https_proxy=http://host.docker.internal:7890`
+- `-e no_proxy=localhost,127.0.0.1,::1`
+
+注意，这里额外设置了 `no_proxy`，因为 Gradio 启动时会访问自己的服务，Demo 05 中也会访问容器内的 FastAPI 和 Flask 服务，这些请求不需要经过代理。
 
 融入到之前的命令中：
 
 ```bash
-docker run --gpus all -it \
-  --name ai \
-  --network host \
-  -e http_proxy=http://127.0.0.1:7890 \
-  -e https_proxy=http://127.0.0.1:7890 \
-  -e all_proxy=socks5://127.0.0.1:7891 \
-  hoperj/quickstart:dl-torch2.5.1-cuda11.8-cudnn9-devel \
-  /bin/zsh
+docker run --gpus all -it --name ai \
+  --shm-size 8g \
+  -p 127.0.0.1:8888:8888 -p 127.0.0.1:7860:7860 \
+  -v "$(pwd)":/workspace \
+  -v ~/.cache/huggingface/hub:/root/.cache/huggingface/hub \
+  --add-host=host.docker.internal:host-gateway \
+  -e http_proxy=http://host.docker.internal:7890 \
+  -e https_proxy=http://host.docker.internal:7890 \
+  -e no_proxy=localhost,127.0.0.1,::1 \
+  hoperj/quickstart:dl-torch2.7.1-cuda12.6-cudnn9-devel
 ```
 
 > [!tip]
@@ -626,14 +604,9 @@ docker run --gpus all -it \
 > - **停止容器**：`docker stop <容器名>`
 > - **删除容器**：`docker rm <容器名>`
 
-### 克隆仓库
+### 启动 Jupyter Lab
 
-```bash
-git clone https://github.com/Hoper-J/AI-Guide-and-Demos-zh_CN.git
-cd AI-Guide-and-Demos-zh_CN
-```
-
-### 安装并启动 Jupyter Lab
+在容器内执行：
 
 ```bash
 jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root
@@ -642,6 +615,12 @@ jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root
 ![image-20241113224059114](./Guide/assets/image-20241113224059114.png)
 
 对于图形化界面，Windows/Linux 摁住 `Ctrl`，mac 按住 `Command`，然后点击链接可以直接跳转。
+
+### 注意事项
+
+- 主机的 NVIDIA 驱动版本需要满足上方表格中的要求，可以通过 `nvidia-smi` 查看。
+- 镜像中的环境已经配置完成，进入容器后可以直接执行 `python`、`jupyter lab` 等命令，不需要再执行 `uv sync`。如果习惯使用 uv，可以使用 `uv run --no-sync`，避免重新同步依赖时把 CUDA 12.8 版的 PyTorch 换回 CUDA 12.6 版，或者把自己编译的 GPU 版 llama-cpp-python 换回 CPU 版。
+- 如果修改了项目依赖，确实需要重新同步，在 CUDA 12.8 版的容器中请执行 `uv sync --extra cu128`。如果之前手动编译过 GPU 版的 llama-cpp-python，同步后可能需要重新编译。
 
 </details>
 
