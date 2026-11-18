@@ -410,7 +410,8 @@ CMAKE_ARGS="-DGGML_CUDA=on \
             -DCUDAToolkit_LIBRARY_DIR=${CUDA_HOME}/lib64 \
             -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc" \
 FORCE_CMAKE=1 \
-pip install --upgrade --force-reinstall llama-cpp-python --no-cache-dir --verbose
+pip install --upgrade --force-reinstall --no-deps llama-cpp-python --no-cache-dir --verbose && \
+pip install llama-cpp-python
 ```
 
 ### 加载单个 GGUF 文件
