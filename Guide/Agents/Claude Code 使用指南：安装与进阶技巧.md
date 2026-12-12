@@ -5,6 +5,8 @@
 > **相关文章**：
 >
 > - [Cursor 与 Claude Code Max 5x 订阅体验分享以及建议](./$125%20订阅撬动%20$2000%20API%20额度：这是我最终选择%20Claude%20Code%20Max%205x%20的理由.md)
+> - [Claude / GPT 订阅建议与反代避坑](./Claude%20和%20GPT%20订阅建议与反代避坑.md)
+> - [聊聊 Claude Code v2.1.111：Opus 4.7、Auto 模式开放、xhigh 与 /ultrareview](./聊聊%20Claude%20Code%20v2.1.111：Opus%204.7，Auto%20模式开放，新的思考等级%20xhigh，以及“限免3次”的%20ultrareview.md)
 > - [Claude Code 必备的用量监控工具：claude-monitor 实践指南](./Claude%20Code%20必备的用量监控工具：claude-monitor%20实践指南.md)
 
 ## 目录
@@ -26,7 +28,6 @@
       - [什么是 CLAUDE.md？](#什么是-claudemd)
    - [继续过去的对话](#继续过去的对话)
 - [小技巧](#小技巧)
-   - [采用思考模式](#采用思考模式)
    - [快捷键](#快捷键)
 - [QA](#qa)
    - [如何关闭 Claude Code Commit 消息中的 Co-Authored-By](#如何关闭-claude-code-commit-消息中的-co-authored-by)
@@ -181,8 +182,6 @@ Claude 有三种月订阅计划：Pro / Max 5x / Max 20x，分别对应于 17 / 
 ![订阅计划对比](../assets/image-20250712204116772.png)
 
 对于学生和学术研究项目，开 Pro 一般已经够用了。
-
-另外，Pro 和 Max 的区别除了 API 额度以外，还有模型上的区别：Pro 的 Claude Code 无法使用 Opus 模型（网页对话可以），但 Sonnet 已经很优秀了，所以没有必要为了 Opus 硬上 Max。
 
 Max 的定价很“狡猾”，在用量上来说，Max 5x 只是 5 倍的 Pro，但现在 Pro 的定价从 20 降到了 17，让 Max 5x 的100 美元定价很尴尬，而看起来很划算的 "Save 50%" 却需要 200 美元：
 
@@ -382,20 +381,6 @@ Claude 提供了两种方式：
 
 ## 小技巧
 
-### 采用思考模式
-
-> *We recommend using the word "think" to trigger extended thinking mode, which gives Claude additional computation time to evaluate alternatives more thoroughly. These specific phrases are mapped directly to increasing levels of thinking budget in the system: "think" < "think hard" < "think harder" < "ultrathink." Each level allocates progressively more thinking budget for Claude to use.*[^3]
->
-> 我们建议使用 "think" 一词来触发扩展思考模式，这会给 Claude 额外的计算时间来更彻底地评估替代方案。这些特定短语直接映射到系统中不断增加的思考预算级别："think" < "think hard" < "think harder" < "ultrathink"。每个级别都为 Claude 分配了逐步增加的思考预算。
-
-Claude Code 不会自觉思考，需要在 Prompt 中加上 `think` 关键词。官方指出 Claude 存在四个思考档位："think" < "think hard" < "think harder" < "ultrathink"，初见一个项目的时候不妨使用 `ultrathink` 来获得更全面的见解。
-
-我的使用方式是在开头直接添加 (ultrathink) 然后接 Prompt：
-
-```bash
-(ultrathink){Prompt}
-```
-
 ### 快捷键
 
 总是左右来移动光标进行编辑实在是太慢了，这里贴一些我的常用终端快捷键（非 Vim 模式）：
@@ -431,10 +416,10 @@ Claude Code 不会自觉思考，需要在 Prompt 中加上 `think` 关键词。
 >    # 感觉这次的代码写得不错，先存档
 >    git add .
 >    git commit -m "tmp"
->                            
+>                                        
 >    # 让 Claude 继续优化
 >    # ...Claude 开始大刀阔斧地改造...
->                            
+>                                        
 >    # 改的乱七八糟，回滚
 >    git reset --hard HEAD  # 重置已跟踪文件
 >    git clean -fd          # 删除未跟踪文件和目录（可选）
@@ -447,7 +432,7 @@ Claude Code 不会自觉思考，需要在 Prompt 中加上 `think` 关键词。
 >
 >    `Ctrl + C` 本身也可以停止执行，但在界面响应不及时的情况下多次按下会退出 Claude，建议仅使用 `Esc` 安全停止。
 >    
->    因为在退出后，即便使用 `claude -c` 连接刚刚的会话，AI 也需要重新读取之前的文件。
+>    因为在退出后，即便使用 `claude -c` 连接刚刚的会话，Claude Code 也需要重新读取之前的文件。
 
 ## QA
 
@@ -489,7 +474,6 @@ API Error: 400 {"type":"error","error":{"type":"invalid_request_error","me
 
 [^2]: [How are “sessions” defined? ](https://support.anthropic.com/en/articles/11014257-about-claude-s-max-plan-usage#h_58b484f913)
 
-[^3]: [Claude Code: Best practices for agentic coding](https://www.anthropic.com/engineering/claude-code-best-practices)
 [^4]: [[FEATURE REQUEST] Allow disabling Claude attribution in git commit messages #617 ](https://github.com/anthropics/claude-code/issues/617#issuecomment-2918193677) 
 
 除了参考链接外，我还发现了一个优秀的网站：[Claude Log](https://claudelog.com)，这里有一些对于 Claude Code 的独特见解，感兴趣的同学可以查看。
